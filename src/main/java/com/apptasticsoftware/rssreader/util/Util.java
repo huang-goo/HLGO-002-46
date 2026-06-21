@@ -3,11 +3,14 @@ package com.apptasticsoftware.rssreader.util;
 import java.time.Duration;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Utility class for RSS reader.
  */
 public class Util {
+    private static final Logger LOGGER = Logger.getLogger("com.apptasticsoftware.rssreader.util");
 
     private Util() {
         // Utility class
@@ -51,6 +54,7 @@ public class Util {
             return null;
         }
 
+        final String originalTime = time;
         time = time.trim();
 
         // Handle formats: S, S.mmm, MM:SS, MM:SS.mmm, HH:MM:SS, HH:MM:SS.mmm
@@ -75,29 +79,43 @@ public class Util {
         int minutes;
         int seconds;
 
-        if (timeParts.length == 1) {
-            // S format (seconds only)
-            hours = 0;
-            minutes = 0;
-            seconds = Integer.parseInt(timeParts[0]);
-        } else if (timeParts.length == 2) {
-            // MM:SS format
-            hours = 0;
-            minutes = Integer.parseInt(timeParts[0]);
-            seconds = Integer.parseInt(timeParts[1]);
-        } else if (timeParts.length == 3) {
-            // HH:MM:SS format
-            hours = Integer.parseInt(timeParts[0]);
-            minutes = Integer.parseInt(timeParts[1]);
-            seconds = Integer.parseInt(timeParts[2]);
-        } else {
+        try {
+            if (timeParts.length == 1) {
+                // S format (seconds only)
+                hours = 0;
+                minutes = 0;
+                seconds = Integer.parseInt(timeParts[0]);
+            } else if (timeParts.length == 2) {
+                // MM:SS format
+                hours = 0;
+                minutes = Integer.parseInt(timeParts[0]);
+                seconds = Integer.parseInt(timeParts[1]);
+            } else if (timeParts.length == 3) {
+                // HH:MM:SS format
+                hours = Integer.parseInt(timeParts[0]);
+                minutes = Integer.parseInt(timeParts[1]);
+                seconds = Integer.parseInt(timeParts[2]);
+            } else {
+                return null;
+            }
+
+            if (minutes < 0 || minutes > 59 || seconds < 0 || seconds > 59) {
+                if (LOGGER.isLoggable(Level.WARNING)) {
+                    LOGGER.log(Level.WARNING, () -> String.format("Invalid duration format: %s. Minutes and seconds must be between 0 and 59.", originalTime));
+                }
+                return null;
+            }
+
+            return Duration.ofHours(hours)
+                    .plusMinutes(minutes)
+                    .plusSeconds(seconds)
+                    .plusMillis(millis);
+        } catch (NumberFormatException e) {
+            if (LOGGER.isLoggable(Level.WARNING)) {
+                LOGGER.log(Level.WARNING, () -> String.format("Invalid duration format: %s. Message: %s", originalTime, e.getMessage()));
+            }
             return null;
         }
-
-        return Duration.ofHours(hours)
-                .plusMinutes(minutes)
-                .plusSeconds(seconds)
-                .plusMillis(millis);
     }
 
     /**
